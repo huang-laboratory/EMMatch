@@ -1,0 +1,5 @@
+# Mamba stack for `emalign predmap` (exp map -> mc/class prediction)
+# Requires torch 2.4.x + CUDA 11.8 already installed.
+# On air-gapped clusters, use manual wheel install — see README.md §4.5.
+causal-conv1d==1.4.0
+mamba-ssm==2.2.0

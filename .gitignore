@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+
+# Fortran build artifacts
+emalign/fortran/_build/
+emalign/fortran/*.mod
+emalign/fortran/*.o
+
+# Editor / OS
+.DS_Store
+*~
+.vscode/
+.idea/
+
+# Local env
+.env
+.venv/
+venv/
+
+# Runtime outputs
+*.log
+tmp/
+temp/
