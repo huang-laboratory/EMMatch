@@ -122,7 +122,7 @@ def _load_model(payload, device):
     out_channels = int(model_cfg.get("out_channels", 4))
     if out_channels != 4:
         raise PredictorNotReadyError(
-            f"Checkpoint out_channels={out_channels}, but `emalign predmap` requires joint out_channels=4 (mc+class)."
+            f"Checkpoint out_channels={out_channels}, but EMAlign experimental-map prediction requires joint out_channels=4 (mc+class)."
         )
 
     model = BiMCUnetMultiTask(

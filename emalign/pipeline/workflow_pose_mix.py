@@ -358,8 +358,8 @@ def run_exp_only(wf):
     if bool(getattr(wf.args, "dl_only", False)):
         raise ValueError("--dl_only is incompatible with --exp_pose_mix_alpha > 0")
 
-    side1_dir = str(Path(wf.out_dir) / "input1")
-    side2_dir = str(Path(wf.out_dir) / "input2")
+    side1_dir = str(Path(wf.temp_root) / "input1")
+    side2_dir = str(Path(wf.temp_root) / "input2")
     try:
         t_stage = perf_counter()
         side1 = _prepare_exp_branch_side(
@@ -389,7 +389,7 @@ def run_exp_only(wf):
 
     ft_moving = _ldps_for_ftmatch(wf, side1.ldps)
     ft_fixed = _ldps_for_ftmatch(wf, side2.ldps)
-    match_dir = str(Path(wf.out_dir) / "match")
+    match_dir = str(Path(wf.temp_root) / "match")
     os.makedirs(match_dir, exist_ok=True)
     ft_moving_pdb = write_ldps_pdb(str(Path(match_dir) / "input1_ldps_for_ftmatch.pdb"), ft_moving, ter_each=True)
     ft_fixed_pdb = write_ldps_pdb(str(Path(match_dir) / "input2_ldps_for_ftmatch.pdb"), ft_fixed, ter_each=True)
@@ -433,7 +433,7 @@ def run_pose_mix(wf, alpha: float | None, *, auto_alpha: bool = False):
         t_stage = perf_counter()
         side1_mc = wf._prepare_side(
             side=side1_cfg,
-            side_dir=str(Path(wf.out_dir) / "input1_mc"),
+            side_dir=str(Path(wf.temp_root) / "input1_mc"),
             threshold=float(wf.args.ms_threshold1),
             resolution=float(wf.args.resolution1),
         )
@@ -442,7 +442,7 @@ def run_pose_mix(wf, alpha: float | None, *, auto_alpha: bool = False):
         t_stage = perf_counter()
         side2_mc = wf._prepare_side(
             side=side2_cfg,
-            side_dir=str(Path(wf.out_dir) / "input2_mc"),
+            side_dir=str(Path(wf.temp_root) / "input2_mc"),
             threshold=float(wf.args.ms_threshold2),
             resolution=float(wf.args.resolution2),
         )
@@ -452,7 +452,7 @@ def run_pose_mix(wf, alpha: float | None, *, auto_alpha: bool = False):
         side1_exp = _prepare_exp_branch_side(
             wf,
             side1_cfg,
-            str(Path(wf.out_dir) / "input1_exp"),
+            str(Path(wf.temp_root) / "input1_exp"),
             threshold_arg=getattr(wf.args, "ms_exp_threshold1", None),
             resolution=float(wf.args.resolution1),
         )
@@ -462,7 +462,7 @@ def run_pose_mix(wf, alpha: float | None, *, auto_alpha: bool = False):
         side2_exp = _prepare_exp_branch_side(
             wf,
             side2_cfg,
-            str(Path(wf.out_dir) / "input2_exp"),
+            str(Path(wf.temp_root) / "input2_exp"),
             threshold_arg=getattr(wf.args, "ms_exp_threshold2", None),
             resolution=float(wf.args.resolution2),
         )
@@ -479,8 +479,8 @@ def run_pose_mix(wf, alpha: float | None, *, auto_alpha: bool = False):
     ft_moving_exp = _ldps_for_ftmatch(wf, side1_exp.ldps)
     ft_fixed_exp = _ldps_for_ftmatch(wf, side2_exp.ldps)
 
-    match_mc_dir = str(Path(wf.out_dir) / "match_mc")
-    match_exp_dir = str(Path(wf.out_dir) / "match_exp")
+    match_mc_dir = str(Path(wf.temp_root) / "match_mc")
+    match_exp_dir = str(Path(wf.temp_root) / "match_exp")
     os.makedirs(match_mc_dir, exist_ok=True)
     os.makedirs(match_exp_dir, exist_ok=True)
 
@@ -511,7 +511,7 @@ def run_pose_mix(wf, alpha: float | None, *, auto_alpha: bool = False):
         resolution2=float(wf.args.resolution2),
     )
 
-    match_dir = str(Path(wf.out_dir) / "match")
+    match_dir = str(Path(wf.temp_root) / "match")
     os.makedirs(match_dir, exist_ok=True)
     ft_moving_pdb = write_ldps_pdb(str(Path(match_dir) / "input1_ldps_for_ftmatch.pdb"), ft_moving_mc, ter_each=True)
     ft_fixed_pdb = write_ldps_pdb(str(Path(match_dir) / "input2_ldps_for_ftmatch.pdb"), ft_fixed_mc, ter_each=True)

@@ -7,11 +7,7 @@ import sys
 import warnings
 
 import emalign
-from emalign.commands import predmap as predmap_command
-from emalign.commands import apply_mmalign_matrix as mmalign_matrix_command
 from emalign.commands import calculate_rmsd as rmsd_command
-from emalign.commands import ftmatch as ftmatch_command
-from emalign.commands import meanshift as meanshift_command
 from emalign.commands import run as run_command
 from emalign.commands import transform_map as transform_map_command
 from emalign.commands import transform_structure as transform_command
@@ -29,15 +25,10 @@ def build_parser() -> argparse.ArgumentParser:
         version=f"EMAlign {emalign.__version__}",
     )
 
-    subparsers = parser.add_subparsers(dest="command")
-
-    predmap_parser = subparsers.add_parser(
-        "predmap",
-        help="Predict mc_pred.mrc and class_pred.mrc from an experimental density map.",
-        formatter_class=argparse.RawTextHelpFormatter,
+    subparsers = parser.add_subparsers(
+        dest="command",
+        metavar="{run,transs,transm,crmsd}",
     )
-    predmap_command.configure_parser(predmap_parser)
-    predmap_parser.set_defaults(_command_handler=predmap_command.execute)
 
     run_parser = subparsers.add_parser(
         "run",
@@ -46,22 +37,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_command.configure_parser(run_parser)
     run_parser.set_defaults(_command_handler=run_command.execute)
-
-    meanshift_parser = subparsers.add_parser(
-        "meanshift",
-        help="Mean-shift on one mc map → LDPS (auto: Python GPU or Fortran).",
-        formatter_class=argparse.RawTextHelpFormatter,
-    )
-    meanshift_command.configure_parser(meanshift_parser)
-    meanshift_parser.set_defaults(_command_handler=meanshift_command.execute)
-
-    ftmatch_parser = subparsers.add_parser(
-        "ftmatch",
-        help="Align two LDPS text files (auto: Python GPU or Fortran).",
-        formatter_class=argparse.RawTextHelpFormatter,
-    )
-    ftmatch_command.configure_parser(ftmatch_parser)
-    ftmatch_parser.set_defaults(_command_handler=ftmatch_command.execute)
 
     transform_parser = subparsers.add_parser(
         "transs",
@@ -86,14 +61,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rmsd_command.configure_parser(rmsd_parser)
     rmsd_parser.set_defaults(_command_handler=rmsd_command.execute)
-
-    mmalign_matrix_parser = subparsers.add_parser(
-        "applymm",
-        help="Apply an MMalign -m matrix to a structure file.",
-        formatter_class=argparse.RawTextHelpFormatter,
-    )
-    mmalign_matrix_command.configure_parser(mmalign_matrix_parser)
-    mmalign_matrix_parser.set_defaults(_command_handler=mmalign_matrix_command.execute)
 
     return parser
 

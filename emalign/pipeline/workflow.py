@@ -112,6 +112,7 @@ class EmalignRunWorkflow:
 
         self.out_dir = str(Path(self.args.out_dir).resolve())
         os.makedirs(self.out_dir, exist_ok=True)
+        self.temp_root = str(Path(self.out_dir) / "temp")
 
     @staticmethod
     def _abspath_or_none(path: str | None) -> str | None:
@@ -543,8 +544,8 @@ class EmalignRunWorkflow:
             if side.ignored_inputs:
                 print(f"# [Run] {side.name}: ignored by priority: {', '.join(side.ignored_inputs)}")
 
-        side1_dir = str(Path(self.out_dir) / "input1")
-        side2_dir = str(Path(self.out_dir) / "input2")
+        side1_dir = str(Path(self.temp_root) / "input1")
+        side2_dir = str(Path(self.temp_root) / "input2")
 
         if bool(getattr(self.args, "dl_only", False)):
             t_stage = perf_counter()
@@ -605,7 +606,7 @@ class EmalignRunWorkflow:
             ft_moving = self._force_single_label(moving_side.ldps)
             ft_fixed = self._force_single_label(fixed_side.ldps)
 
-        match_dir = str(Path(self.out_dir) / "match")
+        match_dir = str(Path(self.temp_root) / "match")
         os.makedirs(match_dir, exist_ok=True)
 
         ft_moving_pdb = write_ldps_pdb(str(Path(match_dir) / "input1_ldps_for_ftmatch.pdb"), ft_moving, ter_each=True)
