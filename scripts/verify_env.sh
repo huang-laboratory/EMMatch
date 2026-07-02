@@ -31,7 +31,7 @@ echo "=== EMAlign ==="
 python -c "import emalign; print('emalign', emalign.__version__)"
 emalign --version
 
-echo "=== Optional: model checkpoint (predmap / exp-map run) ==="
+echo "=== Optional: model checkpoint (exp-map run) ==="
 python -c "
 from emalign.utils.model_checkpoint import get_model_weights_dir, resolve_model_checkpoint
 print('model_weights_dir:', get_model_weights_dir())
@@ -41,7 +41,7 @@ except Exception as e:
     print('model checkpoint: missing —', e)
 "
 
-echo "=== Optional: Mamba (predmap) ==="
+echo "=== Optional: Mamba (exp-map prediction) ==="
 python -c "
 import warnings
 warnings.filterwarnings('ignore', category=FutureWarning)
@@ -50,7 +50,7 @@ try:
     import causal_conv1d
     print('mamba_ssm OK')
 except Exception as e:
-    print('mamba import failed (predmap disabled):', e)
+    print('mamba import failed (exp-map prediction disabled):', e)
     if 'GreedySearchDecoderOnlyOutput' in str(e):
         print('hint: transformers 5.x breaks mamba-ssm 2.2.0; run: pip install \"transformers>=4.40,<5\"')
 "

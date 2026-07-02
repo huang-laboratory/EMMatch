@@ -239,16 +239,35 @@ def _resolve_transform(args) -> tuple[np.ndarray, np.ndarray]:
 
 
 def get_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
-    parser.add_argument("-i", "--input", required=True, type=str, help="Input structure (.pdb/.cif/.mmcif)")
-    parser.add_argument("-o", "--output", required=True, type=str, help="Output structure path (same format as input)")
+    parser.add_argument(
+        "--input", 
+        "-i", 
+        required=True, 
+        type=str, 
+        help="Input structure (.pdb/.cif/.mmcif)"
+    )
+    parser.add_argument(
+        "--output", 
+        "-o", 
+        required=True, 
+        type=str, 
+        help="Output structure path (same format as input)"
+    )
 
-    parser.add_argument("--transform_json", "-tj", type=str, default=None, help="Optional transform_rank1.json path (default branch: moving_to_fixed)")
+    parser.add_argument(
+        "--transform_json", 
+        "-tj", 
+        type=str, 
+        default=None, 
+        help="Optional transform_rank1.json path"
+    )
+    
     parser.add_argument(
         "--json_branch",
         type=str,
         default="moving_to_fixed",
         choices=["moving_to_fixed", "fixed_to_moving"],
-        help="Which branch to use when --transform_json is set; default: moving_to_fixed",
+        help=argparse.SUPPRESS,
     )
 
     parser.add_argument("--translation", nargs=3, type=float, metavar=("TX", "TY", "TZ"), default=None, help="Translation vector")

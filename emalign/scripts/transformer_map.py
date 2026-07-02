@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,27 @@ def _load_pivot_from_json(path: str, branch: str) -> np.ndarray | None:
         return np.asarray(conv["pivot_centre"], dtype=np.float64).reshape(3)
     if branch in data and "pivot_centre" in data[branch]:
         return np.asarray(data[branch]["pivot_centre"], dtype=np.float64).reshape(3)
+    return None
+
+
+def _load_summary_json_near_transform(transform_json: str) -> dict | None:
+    candidate = Path(transform_json).resolve().parent / "summary.json"
+    if not candidate.is_file():
+        return None
+    with open(candidate, "r", encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _pick_grid_from_summary(summary: dict, branch: str) -> str | None:
+    if branch == "moving_to_fixed":
+        side = summary.get("input2") or {}
+    else:
+        side = summary.get("input1") or {}
+
+    for key in ("exp_map_path", "mc_map_path", "source_path"):
+        value = side.get(key)
+        if isinstance(value, str) and value.strip():
+            return value
     return None
 
 
@@ -61,7 +83,7 @@ def _write_chimera_script(
     translation: np.ndarray,
     pivot: np.ndarray,
 ) -> str:
-    """Chimera 1.x script (same idea as EMAlign_jchen/transform.py map mode). Returns path passed to volume save."""
+    """Write a Chimera command script (.cmd) with absolute paths and return volume save path."""
     chimera_out, _ = _chimera_save_path(output_map)
     cx, cy, cz = (float(v) for v in pivot.reshape(3))
     tx, ty, tz = (float(v) for v in translation.reshape(3))
@@ -69,17 +91,15 @@ def _write_chimera_script(
     center = f"{cx},{cy},{cz}"
 
     lines = [
-        "from chimera import runCommand as rc",
-        "",
-        f'rc("open mrc:{moving_map}")',
-        f'rc("open mrc:{grid_map}")',
-        f'rc("turn z {-phi} center {center} models #0")',
-        f'rc("turn x {-the} center {center} models #0")',
-        f'rc("turn z {-psi} center {center} models #0")',
-        f'rc("move {tx},{ty},{tz} coord #1 models #0")',
-        'rc("vop #0 resample onGrid #1")',
-        f'rc("volume #2 save {chimera_out}")',
-        "",
+        f"open mrc:{moving_map}",
+        f"open mrc:{grid_map}",
+        f"turn z {-phi} center {center} models #0",
+        f"turn x {-the} center {center} models #0",
+        f"turn z {-psi} center {center} models #0",
+        f"move {tx},{ty},{tz} coord #1 models #0",
+        "vop #0 resample onGrid #1",
+        f"volume #2 save {chimera_out}",
+        "stop now",
     ]
     script_path.write_text("\n".join(lines), encoding="utf-8")
     return chimera_out
@@ -100,17 +120,46 @@ def _find_chimera(explicit: str | None) -> str:
     )
 
 
+def _resolve_out_cmd_path(args) -> tuple[Path, bool]:
+    """Return (script_path, keep_after_run)."""
+    explicit = args.out_cmd or args.chimera_script
+    if explicit:
+        script_path = Path(_abs_path(explicit))
+        script_path.parent.mkdir(parents=True, exist_ok=True)
+        return script_path, True
+
+    handle, temp_name = tempfile.mkstemp(
+        prefix="emalign_transm_",
+        suffix=".cmd",
+        dir=str(Path(args.output).expanduser().resolve().parent),
+        text=True,
+    )
+    os.close(handle)
+    return Path(temp_name), False
+
+
 def get_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
-    parser.add_argument("-i", "--input", required=True, type=str, help="Input map to transform (.mrc/.map)")
-    parser.add_argument("-o", "--output", required=True, type=str, help="Output map path (.mrc/.map)")
+    parser.add_argument(
+        "--input",
+        "-i",
+        required=True,
+        type=str,
+        help="Input map to transform (.mrc/.map)",
+    )
+    parser.add_argument(
+        "--output",
+        "-o",
+        required=True,
+        type=str,
+        help="Output map path (.mrc/.map)",
+    )
     parser.add_argument(
         "-g",
         "--grid",
-        required=True,
+        required=False,
         type=str,
-        help="Target map defining the output voxel grid (fixed/reference map)",
+        help="Target map defining the output voxel grid (fixed/reference map). Optional when -tj points to a run output directory with summary.json.",
     )
-
     parser.add_argument(
         "--transform_json",
         "-tj",
@@ -123,7 +172,7 @@ def get_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         type=str,
         default="moving_to_fixed",
         choices=["moving_to_fixed", "fixed_to_moving"],
-        help="Branch when --transform_json is set",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--pivot",
@@ -134,18 +183,25 @@ def get_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
         help="Rotation/translation pivot (Å). Default: pivot_centre from JSON convention, else origin",
     )
 
-    parser.add_argument("--translation", nargs=3, type=float, metavar=("TX", "TY", "TZ"), default=None)
-    parser.add_argument("--euler_zyx_rad", nargs=3, type=float, metavar=("PHI", "THE", "PSI"), default=None)
-    parser.add_argument("--euler_zyx_deg", nargs=3, type=float, metavar=("PHI", "THE", "PSI"), default=None)
-    parser.add_argument("--quat_wxyz", nargs=4, type=float, metavar=("W", "X", "Y", "Z"), default=None)
-    parser.add_argument("--quat_xyzw", nargs=4, type=float, metavar=("X", "Y", "Z", "W"), default=None)
+    parser.add_argument("--translation", nargs=3, type=float, metavar=("TX", "TY", "TZ"), default=None, help="Translation vector")
+    parser.add_argument("--euler_zyx_rad", nargs=3, type=float, metavar=("PHI", "THE", "PSI"), default=None, help="Euler ZYX in radians")
+    parser.add_argument("--euler_zyx_deg", nargs=3, type=float, metavar=("PHI", "THE", "PSI"), default=None, help="Euler ZYX in degrees")
+    parser.add_argument("--quat_wxyz", nargs=4, type=float, metavar=("W", "X", "Y", "Z"), default=None, help="Quaternion in w x y z")
+    parser.add_argument("--quat_xyzw", nargs=4, type=float, metavar=("X", "Y", "Z", "W"), default=None, help="Quaternion in x y z w")
 
     parser.add_argument("--chimera", type=str, default=None, help="Chimera executable (default: search PATH)")
+    parser.add_argument(
+        "--out_cmd",
+        "-oc",
+        type=str,
+        default=None,
+        help="Save Chimera command script to this path (absolute paths inside; for manual reproduction)",
+    )
     parser.add_argument(
         "--chimera_script",
         type=str,
         default=None,
-        help="Write Chimera command script to this path (default: temp file next to output)",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--dry_run",
@@ -157,11 +213,26 @@ def get_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
 
 def main(args) -> dict:
     moving_map = _abs_path(args.input)
-    grid_map = _abs_path(args.grid)
     output_map = _abs_path(args.output)
 
     if not Path(moving_map).is_file():
         raise FileNotFoundError(f"Input map not found: {moving_map}")
+
+    grid_map = None
+    if args.grid is not None:
+        grid_map = _abs_path(args.grid)
+    elif args.transform_json is not None:
+        summary = _load_summary_json_near_transform(args.transform_json)
+        if summary is not None:
+            inferred = _pick_grid_from_summary(summary, args.json_branch)
+            if inferred:
+                grid_map = _abs_path(inferred)
+                print(f"# [TransformMap] inferred grid from summary.json: {grid_map}")
+
+    if grid_map is None:
+        raise ValueError(
+            "--grid is required unless -tj resolves to a run output directory with summary.json"
+        )
     if not Path(grid_map).is_file():
         raise FileNotFoundError(f"Grid map not found: {grid_map}")
 
@@ -184,13 +255,7 @@ def main(args) -> dict:
 
     Path(output_map).parent.mkdir(parents=True, exist_ok=True)
 
-    if args.chimera_script:
-        script_path = Path(_abs_path(args.chimera_script))
-        if script_path.suffix.lower() == ".cmd":
-            script_path = script_path.with_suffix(".py")
-        script_path.parent.mkdir(parents=True, exist_ok=True)
-    else:
-        script_path = Path(output_map).with_suffix(".chimera.py")
+    script_path, keep_script = _resolve_out_cmd_path(args)
 
     chimera_save, rename_to = _chimera_save_path(output_map)
     _write_chimera_script(
@@ -206,7 +271,7 @@ def main(args) -> dict:
     print(f"# [TransformMap] input={moving_map}")
     print(f"# [TransformMap] grid={grid_map}")
     print(f"# [TransformMap] output={output_map}")
-    print(f"# [TransformMap] chimera_script={script_path}")
+    print(f"# [TransformMap] out_cmd={script_path}")
     print(f"# [TransformMap] pivot={pivot.tolist()}")
     print(f"# [TransformMap] euler_zyx_deg={euler_deg.tolist()}")
     print(f"# [TransformMap] translation_json={trans.tolist()}")
@@ -218,12 +283,12 @@ def main(args) -> dict:
             "input": moving_map,
             "grid": grid_map,
             "output": output_map,
-            "chimera_script": str(script_path),
+            "out_cmd": str(script_path),
             "dry_run": True,
         }
 
     chimera_bin = _find_chimera(args.chimera)
-    cmd = [chimera_bin, "--silent", "--nogui", str(script_path)]
+    cmd = [chimera_bin, "--nogui", str(script_path)]
     print(f"# [TransformMap] running: {' '.join(cmd)}")
     proc = subprocess.run(cmd, cwd=str(script_path.parent), capture_output=True, text=True)
     chimera_log = (proc.stdout or "") + (proc.stderr or "")
@@ -243,7 +308,7 @@ def main(args) -> dict:
     if not saved.is_file():
         raise FileNotFoundError(
             f"Chimera finished but output map missing: {chimera_save}\n"
-            f"Script must be a .py file (Chimera sources Python, not .cmd). Used: {script_path}"
+            f"Chimera command script used: {script_path}"
         )
     if rename_to:
         if Path(rename_to).exists():
@@ -252,11 +317,19 @@ def main(args) -> dict:
         print(f"# [TransformMap] wrote {rename_to} (from {chimera_save})")
     else:
         print(f"# [TransformMap] wrote {chimera_save}")
+
+    if not keep_script:
+        try:
+            script_path.unlink(missing_ok=True)
+            print("# [TransformMap] removed temporary Chimera cmd file")
+        except OSError:
+            pass
+
     return {
         "input": moving_map,
         "grid": grid_map,
         "output": output_map,
-        "chimera_script": str(script_path),
+        "out_cmd": str(script_path) if keep_script else None,
         "pivot": pivot.tolist(),
         "euler_zyx_rad": euler_rad.tolist(),
         "euler_zyx_deg": euler_deg.tolist(),
