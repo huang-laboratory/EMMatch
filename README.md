@@ -28,7 +28,7 @@ Copyright (C) 2026 Hong Cao*, Ji Chen*, Tao Li, Sheng-You Huang and Huazhong Uni
 
 ```bash
 git clone https://github.com/huang-laboratory/EMMatch.git
-cd EMmatch
+cd EMMatch
 ```
 
 </details>
@@ -389,6 +389,17 @@ Initial public release of EMmatch for global and local cryo-EM map alignment and
 
 <details>
    <summary>2026/07/01 — v1.0.1 simplify the use of parameters.</summary>
+
+</details>
+
+<details>
+   <summary>2026/12/09 — v1.1.0 package name and resolution handling.</summary>
+
+The Python package and the command-line program are both `emmatch` (`emmatch run`). Version 1.1.0.
+
+- **Resolution range.** `-r1` and `-r2` are recommended between 2 and 15 Å. A value below 2 is set to 2, and a value above 15 is set to 15. Out-of-range input is not rejected.
+- **Skip deep learning.** Set a resolution to `-1` to keep that map on the original-density path. Mean shift then uses the ChimeraX-like automatic contour. The two inputs are independent: `-1` on one side does not change the other. If both are `-1`, neither map is passed through the network.
+- Place `bimcunet.pt` at `emmatch/model_weights/bimcunet.pt` before a run that uses deep learning.
 
 </details>
 
