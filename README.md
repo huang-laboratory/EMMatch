@@ -244,8 +244,8 @@ Required arguments:
 Common options:
 
 ```text
--r1, --resolution1       Resolution of input1 in Angstrom. Recommended 2-15; values below 2 are set to 2 and values above 15 are set to 15. Set -1 to skip deep learning for this input and use the original map. Default: 4.0.
--r2, --resolution2       Resolution of input2 in Angstrom. Same rules as -r1, applied independently. If both are -1, neither map is passed through the network. Default: 4.0.
+-r1, --resolution1       Resolution of input1 in Angstrom. Set -1 to skip deep learning for this input and use the original map. Default: 4.0.
+-r2, --resolution2       Resolution of input2 in Angstrom. Same -1 rule as -r1, applied independently. If both are -1, neither map is passed through the network. Default: 4.0.
 -g,  --gpu               GPU device id. Default: 0.
 -nt, --num_threads       CPU thread count. Default: 16.
 -s,  --pred_stride       Sliding-window stride for experimental-map prediction. Default: 32.
@@ -397,7 +397,6 @@ Initial public release of EMmatch for global and local cryo-EM map alignment and
 
 The Python package and the command-line program are both `emmatch` (`emmatch run`). Version 1.1.0.
 
-- **Resolution range.** `-r1` and `-r2` are recommended between 2 and 15 Å. A value below 2 is set to 2, and a value above 15 is set to 15. Out-of-range input is not rejected.
 - **Skip deep learning.** Set a resolution to `-1` to keep that map on the original-density path. Mean shift then uses the ChimeraX-like automatic contour. The two inputs are independent: `-1` on one side does not change the other. If both are `-1`, neither map is passed through the network.
 - Place `bimcunet.pt` at `emmatch/model_weights/bimcunet.pt` before a run that uses deep learning.
 

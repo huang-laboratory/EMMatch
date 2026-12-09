@@ -15,14 +15,14 @@ def configure_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser
         "-br1",
         type=float,
         required=True,
-        help="Input1 (moving). " + "Resolution in Angstrom. Recommended 2-15; values outside that range are clamped to 2 or 15. Set -1 to skip deep learning for this input and use the original map. Independent of input2. required.",
+        help="Input1 (moving). " + "Resolution in Angstrom. Set -1 to skip deep learning for this input and use the original map. Independent of input2. required.",
     )
     basic_groups.add_argument(
         "--resolution2",
         "-br2",
         type=float,
         required=True,
-        help="Input2 (fixed/reference). " + "Resolution in Angstrom. Recommended 2-15; values outside that range are clamped to 2 or 15. Set -1 to skip deep learning for this input and use the original map. Independent of input1. required.",
+        help="Input2 (fixed/reference). " + "Resolution in Angstrom. Set -1 to skip deep learning for this input and use the original map. Independent of input1. required.",
     )
     basic_groups.add_argument("--output_format", "-bf", choices=["pdb", "cif"], default="cif", help="Output format for transformed structures; default: cif. If pdb is requested but PDB limits are exceeded, output automatically falls back to cif.")
     basic_groups.add_argument("--apix", "-ba", type=float, default=1.0, help="Target voxel size in Angstrom for map resampling before prediction and mean-shift; default: 1.0.")

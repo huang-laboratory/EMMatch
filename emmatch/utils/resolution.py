@@ -15,9 +15,7 @@ SKIP_DEEP_LEARNING = -1.0
 SKIP_FALLBACK = 4.0
 
 RESOLUTION_HELP = (
-    "Resolution in Angstrom. Recommended range is 2-15. "
-    "Values below 2 are set to 2 and values above 15 are set to 15 inside the program; "
-    "they are not rejected. "
+    "Resolution in Angstrom. "
     "Set -1 to skip deep learning for this input and use the original map path. "
     "The two resolutions are independent: -1 on one side does not affect the other. "
     "If both are -1, neither map is passed through the network. "
@@ -28,8 +26,8 @@ RESOLUTION_HELP = (
 def normalize_resolution(value: float, *, side: str) -> tuple[float, bool, str | None]:
     """Return ``(effective_resolution, skip_deep_learning, note)``.
 
-    ``note`` is a one-line message when the input is clamped or deep
-    learning is skipped. ``None`` when the value is already in range.
+    ``note`` is a one-line message when deep learning is skipped.
+    Clamping is silent. ``None`` when the value needs no message.
     """
     raw = float(value)
     if raw == SKIP_DEEP_LEARNING:
@@ -42,17 +40,9 @@ def normalize_resolution(value: float, *, side: str) -> tuple[float, bool, str |
             ),
         )
     if raw < RECOMMENDED_MIN:
-        return (
-            RECOMMENDED_MIN,
-            False,
-            f"# [Run] {side} resolution {raw:g} A is below {RECOMMENDED_MIN:.0f} A; using {RECOMMENDED_MIN:.0f} A",
-        )
+        return RECOMMENDED_MIN, False, None
     if raw > RECOMMENDED_MAX:
-        return (
-            RECOMMENDED_MAX,
-            False,
-            f"# [Run] {side} resolution {raw:g} A is above {RECOMMENDED_MAX:.0f} A; using {RECOMMENDED_MAX:.0f} A",
-        )
+        return RECOMMENDED_MAX, False, None
     return raw, False, None
 
 
