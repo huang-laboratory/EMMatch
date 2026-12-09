@@ -1,4 +1,4 @@
-# EMAlign core Python dependencies (validated: Python 3.10, CUDA 11.8)
+# EMmatch core Python dependencies (validated: Python 3.10, CUDA 11.8)
 # Install PyTorch separately first (see README.md §4.3).
 numpy==1.26.4
 scipy==1.13.0

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build both ifort and gfortran Fortran binaries for EMAlign my_fortran_v3.
+# Build both ifort and gfortran Fortran binaries for EMmatch my_fortran_v3.
 # Run on a compute/login node with ifort + gfortran + FFTW3 available.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="${ROOT}/emalign/fortran"
-BIN="${ROOT}/emalign/bin"
+SRC="${ROOT}/emmatch/fortran"
+BIN="${ROOT}/emmatch/bin"
 BUILD="${SRC}/_build"
 
 mkdir -p "${BIN}" "${BUILD}"
@@ -88,14 +88,14 @@ build_variant() {
   local -a link=(-lfftw3)
 
   cd "${build_dir}"
-  echo "[build:${tag}] meanshift -> ${BIN}/emalign_meanshift_${tag}"
-  "${fc[@]}" meanshift_driver.f90 "${link[@]}" -o "${BIN}/emalign_meanshift_${tag}"
+  echo "[build:${tag}] meanshift -> ${BIN}/emmatch_meanshift_${tag}"
+  "${fc[@]}" meanshift_driver.f90 "${link[@]}" -o "${BIN}/emmatch_meanshift_${tag}"
 
   if [[ "${tag}" == "gfortran" ]]; then
     link=(-lfftw3 -lfftw3f -lm)
   fi
-  echo "[build:${tag}] ftmatch -> ${BIN}/emalign_ftmatch_${tag}"
-  "${fc[@]}" ftmatch_driver.f90 compat_random.f90 "${link[@]}" -o "${BIN}/emalign_ftmatch_${tag}"
+  echo "[build:${tag}] ftmatch -> ${BIN}/emmatch_ftmatch_${tag}"
+  "${fc[@]}" ftmatch_driver.f90 compat_random.f90 "${link[@]}" -o "${BIN}/emmatch_ftmatch_${tag}"
 }
 
 if [[ ! -x "${IFORT_BIN}" ]]; then
@@ -123,4 +123,4 @@ build_variant gfortran "${BUILD_GFORTRAN}" \
   "${GFORTRAN_BIN}" "${GFORTRAN_FLAGS[@]}"
 
 echo "[build] done"
-ls -la "${BIN}"/emalign_meanshift_* "${BIN}"/emalign_ftmatch_*
+ls -la "${BIN}"/emmatch_meanshift_* "${BIN}"/emmatch_ftmatch_*

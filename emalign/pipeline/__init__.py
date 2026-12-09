@@ -1,1 +1,0 @@
-"""EMAlign pipeline package."""

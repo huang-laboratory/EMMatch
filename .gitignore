@@ -8,9 +8,9 @@ build/
 *.egg
 
 # Fortran build artifacts
-emalign/fortran/_build/
-emalign/fortran/*.mod
-emalign/fortran/*.o
+emmatch/fortran/_build/
+emmatch/fortran/*.mod
+emmatch/fortran/*.o
 
 # Editor / OS
 .DS_Store
