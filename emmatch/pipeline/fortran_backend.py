@@ -495,7 +495,15 @@ def _prepare_fortran_side(args, side_cfg, side_dir: Path, use_gpu: bool, resolut
         else:
             mc_map_path = str(side_cfg.source_path)
             class_map_path = None
-            print(f"# [Run] {side_cfg.name}: deep learning skipped; mean-shift uses {mc_map_path}")
+            from emmatch.pipeline.exp_map_threshold import threshold_for_original_map
+
+            threshold, threshold_source = threshold_for_original_map(
+                args, side_cfg.name, mc_map_path, float(resolution)
+            )
+            print(
+                f"# [Run] {side_cfg.name}: deep learning skipped; mean-shift uses {mc_map_path} "
+                f"contour={threshold:.6g} ({threshold_source})"
+            )
     else:
         if not use_gpu:
             raise PredictorNotReadyError(
@@ -505,7 +513,7 @@ def _prepare_fortran_side(args, side_cfg, side_dir: Path, use_gpu: bool, resolut
         mc_map_path, predicted_class = _predict_maps_for_exp(args, side_cfg.source_path, side_dir, use_gpu=use_gpu)
         class_map_path = effective_class_map_path(args, predicted_class)
 
-    return _run_fortran_meanshift(
+    prepared = _run_fortran_meanshift(
         args=args,
         side_cfg=side_cfg,
         side_dir=side_dir,
@@ -514,6 +522,8 @@ def _prepare_fortran_side(args, side_cfg, side_dir: Path, use_gpu: bool, resolut
         resolution=float(resolution),
         threshold=float(threshold),
     )
+    prepared.stats["threshold_used"] = float(threshold)
+    return prepared
 
 
 _INNER_LOG_TAG_RE = re.compile(r"^\s*(?:\[[^\]]+\]\s*)+")
@@ -943,7 +953,7 @@ def run_fortran_pipeline(args, out_dir: str, use_gpu: bool, gpu_status, side1_cf
         threshold=float(args.ms_threshold1),
     )
     stage_times["input1_prepare"] = perf_counter() - t0
-    _print_fortran_meanshift_logs(side1, float(args.ms_threshold1))
+    _print_fortran_meanshift_logs(side1, float(side1.stats.get("threshold_used", args.ms_threshold1)))
 
     t0 = perf_counter()
     side2 = _prepare_fortran_side(
@@ -955,7 +965,7 @@ def run_fortran_pipeline(args, out_dir: str, use_gpu: bool, gpu_status, side1_cf
         threshold=float(args.ms_threshold2),
     )
     stage_times["input2_prepare"] = perf_counter() - t0
-    _print_fortran_meanshift_logs(side2, float(args.ms_threshold2))
+    _print_fortran_meanshift_logs(side2, float(side2.stats.get("threshold_used", args.ms_threshold2)))
 
     t0 = perf_counter()
     candidates, ft_stats = _run_fortran_ftmatch(

@@ -44,6 +44,22 @@ def auto_exp_meanshift_threshold(
     return float(max(t_pct, t_noise))
 
 
+def threshold_for_original_map(args, side_name: str, map_path: str, resolution: float) -> tuple[float, str]:
+    """Contour for a deposited map when deep learning is skipped.
+
+    Uses ``--ms_exp_threshold1/2`` when the user set one, otherwise the
+    ChimeraX-like automatic level.
+    """
+    index = 1 if side_name == "input1" else 2
+    user_threshold = getattr(args, f"ms_exp_threshold{index}", None)
+    return resolve_ms_exp_threshold(
+        user_threshold,
+        map_path,
+        resolution=float(resolution),
+        apix=float(getattr(args, "apix", 1.0)),
+    )
+
+
 def resolve_ms_exp_threshold(
     threshold: float | None,
     exp_map_path: str,

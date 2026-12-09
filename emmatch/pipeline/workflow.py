@@ -331,7 +331,15 @@ class EmmatchRunWorkflow:
                 else:
                     mc_map_path = str(side.source_path)
                     class_map_path = None
-                    print(f"# [Run] {side.name}: deep learning skipped; mean-shift uses {mc_map_path}")
+                    from emmatch.pipeline.exp_map_threshold import threshold_for_original_map
+
+                    threshold, threshold_source = threshold_for_original_map(
+                        self.args, side.name, mc_map_path, float(resolution)
+                    )
+                    print(
+                        f"# [Run] {side.name}: deep learning skipped; mean-shift uses {mc_map_path} "
+                        f"contour={threshold:.6g} ({threshold_source})"
+                    )
             else:
                 mc_map_path, predicted_class = self._predict_maps_for_exp(side, side_dir)
                 class_map_path = effective_class_map_path(self.args, predicted_class)
