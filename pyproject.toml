@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "emalign"
+name = "emmatch"
 dynamic = ["version"]
-description = "EMAlign: cryo-EM map-to-map alignment (mean-shift + FTMatch)"
+description = "EMmatch: cryo-EM map-to-map alignment (mean-shift + FTMatch)"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
@@ -20,18 +20,18 @@ classifiers = [
 ]
 
 [project.scripts]
-emalign = "emalign.__main__:main"
+emmatch = "emmatch.__main__:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "emalign.__version__"}
+version = {attr = "emmatch.__version__"}
 
 [tool.setuptools]
 include-package-data = false
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["emalign*"]
+include = ["emmatch*"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
-"emalign.fortran" = ["*.f90", "*.mod", "*.py"]
+"emmatch.fortran" = ["*.f90", "*.mod", "*.py"]
